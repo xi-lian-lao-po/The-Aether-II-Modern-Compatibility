@@ -1,0 +1,98 @@
+package com.aetherteam.aetherii.client.gui.screen.inventory;
+
+import com.aetherteam.aetherii.AetherII;
+import com.aetherteam.aetherii.block.AetherIIBlocks;
+import com.aetherteam.aetherii.client.gui.screen.inventory.recipebook.AltarRecipeBookComponent;
+import com.aetherteam.aetherii.client.gui.screen.inventory.recipebook.MachineRecipeBook;
+import com.aetherteam.aetherii.compat.forge.GuiSpriteHelper;
+import com.aetherteam.aetherii.inventory.menu.AltarMenu;
+import com.aetherteam.aetherii.item.AetherIIItems;
+import com.aetherteam.aetherii.recipe.book.AetherIIRecipeBookCategories;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenPosition;
+import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Items;
+
+public class AltarScreen extends AbstractRecipeBookScreen<AltarMenu> implements RecipeUpdateListener {
+    private static final ResourceLocation ALTAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "textures/gui/menu/altar.png");
+    private static final ResourceLocation OUTPUT_PROGRESS_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "container/altar/output_progress");
+    private static final ResourceLocation CHARGE_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "container/altar/charge");
+    private static final ResourceLocation CHARGE_HORIZONTAL_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "container/altar/charge_horizontal");
+    private static final ResourceLocation CHARGE_VERTICAL_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "container/altar/charge_vertical");
+    private static final ResourceLocation CHARGE_SLOT_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "container/altar/charge_slot");
+    private static final List<MachineRecipeBook.TabInfo> TABS = List.of(
+            new MachineRecipeBook.TabInfo(Items.COMPASS, AetherIIRecipeBookCategories.ALTAR_SEARCH),
+            new MachineRecipeBook.TabInfo(AetherIIItems.ENCHANTED_BLUEBERRY.get(), AetherIIRecipeBookCategories.ALTAR_FOOD),
+            new MachineRecipeBook.TabInfo(AetherIIBlocks.QUICKSOIL_GLASS.get().asItem(), AetherIIRecipeBookCategories.ALTAR_BLOCKS),
+            new MachineRecipeBook.TabInfo(AetherIIItems.SKYROOT_PICKAXE.get(), AetherIIRecipeBookCategories.ALTAR_REPAIRING),
+            new MachineRecipeBook.TabInfo(AetherIIItems.GRAVITITE_PLATE.get(), AetherIIRecipeBookCategories.ALTAR_MISC));
+
+    public AltarScreen(AltarMenu menu, Inventory inventory, Component title) {
+        super(menu, new AltarRecipeBookComponent(TABS), inventory, title);
+    }
+
+    @Override
+    protected void init() {
+        this.imageWidth = 176;
+        this.imageHeight = 214;
+        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
+        this.inventoryLabelY = this.imageHeight - 94;
+        super.init();
+    }
+
+    @Override
+    protected ScreenPosition getRecipeBookButtonPosition() {
+        return new ScreenPosition(this.leftPos + this.imageWidth - 38, this.height / 2 - 17);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+        int i = this.leftPos;
+        int j = this.topPos;
+        guiGraphics.blit(ALTAR_TEXTURE, i, j, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+
+        int slotX = i + 49;
+        int slotY = j + 24;
+        Direction slotDirection = Direction.WEST;
+        for (int index = 1; index <= this.getMenu().getFuelCount(); index++) {
+            GuiSpriteHelper.blitSprite(guiGraphics, CHARGE_SLOT_SPRITE, slotX, slotY, 20, 20);
+            if (index % 2 == 0) {
+                slotDirection = slotDirection.getCounterClockWise();
+            }
+            slotX += (32 * slotDirection.getStepX());
+            slotY += (32 * slotDirection.getStepZ());
+        }
+
+        int chargeX = i + 75;
+        int chargeY = j + 34;
+        Direction chargeDirection = Direction.WEST;
+        for (int index = 0; index < this.getMenu().getFuelCount(); index++) {
+            if (index == 0) {
+                GuiSpriteHelper.blitSprite(guiGraphics, CHARGE_SPRITE, i + 57, j + 44, 4, 7);
+            } else {
+                if (chargeDirection.getStepX() != 0) {
+                    GuiSpriteHelper.blitSprite(guiGraphics, CHARGE_HORIZONTAL_SPRITE, chargeX - 6, chargeY - 2, 12, 4);
+                } else {
+                    GuiSpriteHelper.blitSprite(guiGraphics, CHARGE_VERTICAL_SPRITE, chargeX - 2, chargeY - 6, 4, 12);
+                }
+            }
+            if (index % 2 == 1) {
+                chargeDirection = chargeDirection.getCounterClockWise();
+                chargeX += (16 * chargeDirection.getStepX()) + (16 * chargeDirection.getClockWise().getStepX());
+                chargeY += (16 * chargeDirection.getStepZ()) + (16 * chargeDirection.getClockWise().getStepZ());
+            } else {
+                chargeX += (32 * chargeDirection.getStepX());
+                chargeY += (32 * chargeDirection.getStepZ());
+            }
+        }
+
+        int j1 = Mth.ceil(this.menu.getProcessingProgress() * 26.0F);
+        GuiSpriteHelper.blitSprite(guiGraphics, OUTPUT_PROGRESS_SPRITE, 26, 16, 0, 0, i + 107, j + 58, j1, 16);
+    }
+}

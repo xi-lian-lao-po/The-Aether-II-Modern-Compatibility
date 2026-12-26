@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="LGPL-3.0-only"
+
+[[mods]]
+modId="aether_ii_modern_compat"
+version="${mod_version}"
+displayName="The Aether II Modern Compatibility (Unofficial)"
+authors="HP"
+credits="The Aether Team, Nitrogen and Cumulus contributors"
+description="Requires the original aether_ii-26.1.2-alpha.4.2-neoforge.jar in mods on both sides."
+
+[[dependencies.aether_ii_modern_compat]]
+modId="forge"
+mandatory=true
+versionRange="[47.4,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.aether_ii_modern_compat]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,)"
+ordering="NONE"
+side="BOTH"
+

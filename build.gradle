@@ -1,0 +1,137 @@
+buildscript {
+    repositories { maven { url = 'https://maven.minecraftforge.net/' } }
+    dependencies { classpath 'org.spongepowered:mixingradle:0.7.38' }
+}
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+apply plugin: 'org.spongepowered.mixin'
+mixin {
+    add sourceSets.main, 'aether_ii_modern_compat.refmap.json'
+}
+group = 'com.hp.compat.aether_ii_modern_compat'
+version = project.mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+// 定位器由服务层加载。游戏层只编译引用它，不打包第二份相同的类；runEnv 仅提供 Forge 运行依赖。
+sourceSets {
+    bootstrap { compileClasspath = configurations.compileClasspath }
+    main { compileClasspath += sourceSets.bootstrap.output }
+    runEnv { runtimeClasspath = configurations.runtimeClasspath }
+}
+
+minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    mappings channel: 'official', version: project.minecraft_version
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            setSources([sourceSets.runEnv])
+        }
+        client {
+        }
+        server {
+            args '--nogui'
+        }
+    }
+}
+repositories {
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
+}
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly "mezz.jei:jei-1.20.1-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-1.20.1-forge-api:${jei_version}"
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += ['-Xmaxerrs','1000'] }
+tasks.named('processResources') {
+    from(project.files('LICENSE', 'COPYING', 'COPYING.LESSER', 'NOTICE.txt')) { into 'META-INF' }
+    inputs.property('mod_version', project.mod_version)
+    filesMatching('META-INF/mods.toml') { expand(mod_version: project.mod_version) }
+    // 无注入类时处理器不输出映射表。分片填入注入列表后完全由处理器生成。
+    doLast {
+        def config = new groovy.json.JsonSlurper().parse(file('src/main/resources/aether_ii_modern_compat.mixins.json'), 'UTF-8')
+        def blank = new File(destinationDir, config.refmap)
+        if (!config.mixins && !config.client && !config.server) {
+            blank.setText('{"mappings":{},"data":{}}', 'UTF-8')
+        } else if (blank.exists()) {
+            blank.delete()
+        }
+    }
+}
+
+tasks.named('jar', Jar) {
+    archiveBaseName = 'game'
+    manifest { attributes('MixinConfigs': 'aether_ii_modern_compat.mixins.json') }
+    destinationDirectory = layout.buildDirectory.dir('internal')
+    finalizedBy 'reobfJar'
+}
+
+// 必须通过实际服务发现入口加载。仅把内层模组加入开发类路径无法测试旧包排除。
+tasks.register('compatJar', Jar) {
+    dependsOn 'reobfJar', 'bootstrapClasses'
+    archiveBaseName = "${mod_id}-${minecraft_version}-forge"
+    manifest { attributes('Automatic-Module-Name': 'com.hp.compat.aether_ii_modern_compat.loader') }
+    from(project.files('LICENSE', 'COPYING', 'COPYING.LESSER', 'NOTICE.txt')) { into 'META-INF' }
+    from sourceSets.bootstrap.output
+    from(tasks.named('jar').flatMap { it.archiveFile }) {
+        into 'META-INF/aether_ii_modern_compat'
+        rename { 'game.jar' }
+    }
+}
+tasks.named('assemble') { dependsOn 'compatJar' }
+
+// 开发运行处于官方映射环境，使用未重混淆的 devGameJar 封装 devCompatJar，不触碰正式 reobfJar/compatJar。
+tasks.register('devGameJar', Jar) {
+    dependsOn 'classes'
+    archiveBaseName = 'dev-game'
+    manifest { attributes('MixinConfigs': 'aether_ii_modern_compat.mixins.json') }
+    destinationDirectory = layout.buildDirectory.dir('internal')
+    from sourceSets.main.output
+}
+
+tasks.register('devCompatJar', Jar) {
+    dependsOn 'devGameJar', 'bootstrapClasses'
+    archiveBaseName = "${mod_id}-${minecraft_version}-forge"
+    archiveClassifier = 'devrun'
+    destinationDirectory = layout.buildDirectory.dir('internal')
+    manifest { attributes('Automatic-Module-Name': 'com.hp.compat.aether_ii_modern_compat.loader') }
+    from(project.files('LICENSE', 'COPYING', 'COPYING.LESSER', 'NOTICE.txt')) { into 'META-INF' }
+    from sourceSets.bootstrap.output
+    from(tasks.named('devGameJar').flatMap { it.archiveFile }) {
+        into 'META-INF/aether_ii_modern_compat'
+        rename { 'game.jar' }
+    }
+}
+
+// 开发运行前将未重混淆的外层 devCompatJar 同步至 run/mods，走真实 ArchiveLocator 排除 26.1.2 原包。
+def devCompatJarFile = tasks.named('devCompatJar', Jar).flatMap { it.archiveFile }
+def runModsDir = layout.projectDirectory.dir('run/mods')
+def modIdPrefix = "${project.mod_id}-"
+def syncRunMod = tasks.register('syncRunMod') {
+    dependsOn 'devCompatJar'
+    doLast {
+        def modsDir = runModsDir.asFile.toPath()
+        java.nio.file.Files.createDirectories(modsDir)
+        try (def stream = java.nio.file.Files.list(modsDir)) {
+            stream.filter { p ->
+                def name = p.fileName.toString()
+                java.nio.file.Files.isRegularFile(p) && name.startsWith(modIdPrefix) && name.endsWith('.jar')
+            }.forEach { p -> java.nio.file.Files.deleteIfExists(p) }
+        }
+        def jarFile = devCompatJarFile.get().asFile.toPath()
+        java.nio.file.Files.copy(jarFile, modsDir.resolve(jarFile.fileName), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+tasks.matching { it.name in ['prepareRunClient', 'prepareRunServer', 'runClient', 'runServer'] }.configureEach {
+    dependsOn syncRunMod
+}

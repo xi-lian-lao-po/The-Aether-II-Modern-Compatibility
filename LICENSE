@@ -1,0 +1,4 @@
+The Aether II Modern Compatibility (Unofficial)
+本工程的兼容代码和对上游代码所作修改采用 GNU Lesser General Public License v3.0（LGPL-3.0-only）。
+完整条款见 COPYING.LESSER 及其引用的 COPYING。来源与修改记录见 NOTICE.txt。
+Gradle Wrapper 按 Apache License 2.0 分发。原作保留所有权利的资产不属于本授权范围。

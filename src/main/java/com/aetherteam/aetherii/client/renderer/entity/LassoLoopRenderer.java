@@ -1,0 +1,51 @@
+package com.aetherteam.aetherii.client.renderer.entity;
+
+import com.aetherteam.aetherii.AetherII;
+import com.aetherteam.aetherii.entity.projectile.LassoLoop;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+
+public class LassoLoopRenderer extends EntityRenderer<LassoLoop> {
+    private static final ResourceLocation PROJECTILE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "textures/entity/projectile/lasso_loop.png");
+    private static final RenderType RENDER_TYPE = RenderType.entityCutout(PROJECTILE_TEXTURE);
+
+    public LassoLoopRenderer(EntityRendererProvider.Context context) {
+        super(context);
+    }
+
+    @Override
+    public void render(LassoLoop subject, float yaw, float partial, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        poseStack.pushPose();
+        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        var pose = poseStack.last();
+        var vertexConsumer = buffers.getBuffer(RENDER_TYPE);
+            vertex(vertexConsumer, pose, light, 0.0F, 0, 0, 1);
+            vertex(vertexConsumer, pose, light, 1.0F, 0, 1, 1);
+            vertex(vertexConsumer, pose, light, 1.0F, 1, 1, 0);
+            vertex(vertexConsumer, pose, light, 0.0F, 1, 0, 0);
+
+        poseStack.popPose();
+
+        super.render(subject, yaw, partial, poseStack, buffers, light);
+    }
+
+    private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, int packedLight, float x, int y, int u, int v) {
+        consumer.vertex(pose.pose(), x - 0.5F, (float) y - 0.25F, 0.0F)
+                .color(-1)
+                .uv((float) u, (float) v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(packedLight)
+                .normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(LassoLoop entity) {
+        return PROJECTILE_TEXTURE;
+    }
+}

@@ -1,0 +1,48 @@
+package com.aetherteam.aetherii.item.equipment.armor.abilities;
+
+import com.aetherteam.aetherii.item.ItemAttributeModifiers;
+import com.aetherteam.aetherii.AetherII;
+import com.aetherteam.aetherii.AetherIITags;
+import com.aetherteam.aetherii.item.equipment.EquipmentUtil;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
+
+public interface ZaniteArmor {
+    ResourceLocation ZANITE_ATTACK_SPEED = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "armor_set.ability.zanite.attack_speed");
+    ResourceLocation ZANITE_MINING_SPEED = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "armor_set.ability.zanite.mining_speed");
+    ResourceLocation ZANITE_MOVEMENT_SPEED = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "armor_set.ability.zanite.movement_speed");
+
+    static void updatePlayerAttributes(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START) return;
+        Player player = event.player;
+        AttributeInstance attackSpeedAttribute = player.getAttribute(Attributes.ATTACK_SPEED);
+        AttributeInstance miningSpeedAttribute = player.getAttribute(com.aetherteam.aetherii.item.EquipmentAttributes.MINING_EFFICIENCY.get());
+        AttributeInstance movementSpeedAttribute = player.getAttribute(Attributes.MOVEMENT_SPEED);
+
+        if (EquipmentUtil.hasArmorAbility(player, AetherIITags.Items.ZANITE_ARMOR)) {
+            if (attackSpeedAttribute != null && !(attackSpeedAttribute.getModifier(ItemAttributeModifiers.id(ZANITE_ATTACK_SPEED)) != null)) {
+                attackSpeedAttribute.addTransientModifier(ItemAttributeModifiers.modifier(ZANITE_ATTACK_SPEED, 0.15, AttributeModifier.Operation.ADDITION));
+            }
+            if (miningSpeedAttribute != null && !(miningSpeedAttribute.getModifier(ItemAttributeModifiers.id(ZANITE_MINING_SPEED)) != null)) {
+                miningSpeedAttribute.addTransientModifier(ItemAttributeModifiers.modifier(ZANITE_MINING_SPEED, 2, AttributeModifier.Operation.ADDITION));
+            }
+            if (movementSpeedAttribute != null && !(movementSpeedAttribute.getModifier(ItemAttributeModifiers.id(ZANITE_MOVEMENT_SPEED)) != null)) {
+                movementSpeedAttribute.addTransientModifier(ItemAttributeModifiers.modifier(ZANITE_MOVEMENT_SPEED, 0.05, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            }
+        } else {
+            if (attackSpeedAttribute != null && (attackSpeedAttribute.getModifier(ItemAttributeModifiers.id(ZANITE_ATTACK_SPEED)) != null)) {
+                attackSpeedAttribute.removeModifier(ItemAttributeModifiers.id(ZANITE_ATTACK_SPEED));
+            }
+            if (miningSpeedAttribute != null && (miningSpeedAttribute.getModifier(ItemAttributeModifiers.id(ZANITE_MINING_SPEED)) != null)) {
+                miningSpeedAttribute.removeModifier(ItemAttributeModifiers.id(ZANITE_MINING_SPEED));
+            }
+            if (movementSpeedAttribute != null && (movementSpeedAttribute.getModifier(ItemAttributeModifiers.id(ZANITE_MOVEMENT_SPEED)) != null)) {
+                movementSpeedAttribute.removeModifier(ItemAttributeModifiers.id(ZANITE_MOVEMENT_SPEED));
+            }
+        }
+    }
+}
