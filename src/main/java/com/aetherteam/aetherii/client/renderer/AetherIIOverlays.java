@@ -1,0 +1,375 @@
+package com.aetherteam.aetherii.client.renderer;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.aetherteam.aetherii.AetherII;
+import com.aetherteam.aetherii.attachment.AetherIIDataAttachments;
+import com.aetherteam.aetherii.attachment.living.DamageSystemAttachment;
+import com.aetherteam.aetherii.attachment.living.EffectsSystemAttachment;
+import com.aetherteam.aetherii.attachment.player.AetherIIPlayerAttachment;
+import com.aetherteam.aetherii.attachment.player.SwetLatchAttachment;
+import com.aetherteam.aetherii.block.AetherIIBlocks;
+import com.aetherteam.aetherii.effect.buildup.EffectBuildupInstance;
+import com.aetherteam.aetherii.entity.attributes.AetherIIAttributes;
+import com.aetherteam.aetherii.entity.monster.Swet;
+import com.aetherteam.aetherii.entity.passive.Aerbunny;
+import com.aetherteam.aetherii.entity.passive.Moa;
+import com.aetherteam.aetherii.item.AetherIIItems;
+import com.aetherteam.aetherii.mixin.mixins.client.accessor.InventoryScreenAccessor;
+import com.google.common.collect.Ordering;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import com.aetherteam.aetherii.client.AetherIIColorResolvers.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+
+import java.awt.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+
+public class AetherIIOverlays {
+    protected static final ResourceLocation BUILDUP_BACKGROUND_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/buildup_background");
+    protected static final ResourceLocation BUILDUP_BACKGROUND_BACKING_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/buildup_background_backing");
+    protected static final ResourceLocation BUILDUP_BACKGROUND_OUTLINE_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/buildup_background_outline");
+    protected static final ResourceLocation BUILDUP_BACKGROUND_OVERLAY_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/buildup_background_overlay");
+    protected static final ResourceLocation CROSSHAIR_BLOCK_INDICATOR_BACKGROUND_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/crosshair_block_indicator_background");
+    protected static final ResourceLocation CROSSHAIR_BLOCK_INDICATOR_PROGRESS_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/crosshair_block_indicator_progress");
+    protected static final ResourceLocation CROSSHAIR_BLOCK_INDICATOR_BROKEN_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/crosshair_block_indicator_broken");
+    protected static final ResourceLocation HOTBAR_BLOCK_INDICATOR_BACKGROUND_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/hotbar_block_indicator_background");
+    protected static final ResourceLocation HOTBAR_BLOCK_INDICATOR_PROGRESS_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/hotbar_block_indicator_progress");
+    protected static final ResourceLocation HOTBAR_BLOCK_INDICATOR_BROKEN_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/hotbar_block_indicator_broken");
+    protected static final ResourceLocation HEART_AERBUNNY_CONTAINER_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/heart/aerbunny_container");
+    protected static final ResourceLocation HEART_AERBUNNY_FULL_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/heart/aerbunny_full");
+    protected static final ResourceLocation HEART_AERBUNNY_HALF_SPRITE = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/heart/aerbunny_half");
+    protected static final ResourceLocation TEXTURE_DEFAULT_JUMPS = ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "hud/jumps");
+
+
+    public static void registerOverlays(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "aether_portal_overlay"), (guiGraphics, partialTicks) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player != null) {
+                if (!minecraft.options.hideGui) {
+                    renderAetherPortalOverlay(guiGraphics, minecraft, player.getData(AetherIIDataAttachments.PLAYER.get()), partialTicks);
+                }
+            }
+        });
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "effect_buildups"), (guiGraphics, partialTicks) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player != null) {
+                if (!minecraft.options.hideGui) {
+                    renderEffects(minecraft, player, guiGraphics);
+                }
+            }
+        });
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "shield_blocking"), (guiGraphics, partialTicks) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player != null) {
+                if (!minecraft.options.hideGui) {
+                    renderBlockIndicator(minecraft, guiGraphics, player, partialTicks);
+                }
+            }
+        });
+        event.registerBelowAll(ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "swet_overlay"), (guiGraphics, partialTicks) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player != null) {
+                if (!minecraft.options.hideGui) {
+                    renderSwetOverlay(guiGraphics, player);
+                }
+            }
+        });
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "moa_jumps"), (guiGraphics, partialTicks) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player != null) {
+                renderMoaJumps(guiGraphics, player);
+            }
+        });
+        event.registerAbove(VanillaGuiLayers.AIR_LEVEL, ResourceLocation.fromNamespaceAndPath(AetherII.MODID, "aerbunny_health"), (guiGraphics, partialTicks) -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            if (player != null) {
+                extractAerbunnyHealth(guiGraphics, minecraft.gui, player);
+            }
+        });
+    }
+
+    private static void extractAerbunnyHealth(GuiGraphics graphics, Gui gui, LocalPlayer player) {
+        if (!Minecraft.getInstance().options.hideGui && player.getFirstPassenger() instanceof Aerbunny aerbunny) {
+            float maxHealth = aerbunny.getMaxHealth();
+            int hearts = (int) (maxHealth + 0.5F) / 2;
+            if (hearts > 30) {
+                hearts = 30;
+            }
+            if (hearts != 0) {
+                int currentHealth = (int) Math.ceil(aerbunny.getHealth());
+                Minecraft.getInstance().getProfiler().popPush("mountHealth");
+                int yLine1 = graphics.guiHeight() - gui.rightHeight;
+                int xRight = graphics.guiWidth() / 2 + 91;
+                int yo = yLine1;
+
+                for (int baseHealth = 0; hearts > 0; baseHealth += 20) {
+                    int rowHearts = Math.min(hearts, 10);
+                    hearts -= rowHearts;
+
+                    for (int i = 0; i < rowHearts; i++) {
+                        int xo = xRight - i * 8 - 9;
+                        graphics.blitSprite(HEART_AERBUNNY_CONTAINER_SPRITE, xo, yo, 9, 9);
+                        if (i * 2 + 1 + baseHealth < currentHealth) {
+                            graphics.blitSprite(HEART_AERBUNNY_FULL_SPRITE, xo, yo, 9, 9);
+                        }
+
+                        if (i * 2 + 1 + baseHealth == currentHealth) {
+                            graphics.blitSprite(HEART_AERBUNNY_HALF_SPRITE, xo, yo, 9, 9);
+                        }
+                    }
+
+                    yo -= 10;
+                    gui.rightHeight += 10;
+                }
+            }
+        }
+    }
+
+    private static void renderMoaJumps(GuiGraphics guiGraphics, LocalPlayer player) {
+        if (player.getVehicle() instanceof Moa moa && !Minecraft.getInstance().options.hideGui) {
+            for (int jumpCount = 0; jumpCount < moa.getMaxStamina(); jumpCount++) {
+                int xPos = ((guiGraphics.guiWidth() / 2) + (jumpCount * 8)) - (moa.getMaxStamina() * 8) / 2;
+                int yPos = 18;
+                guiGraphics.blitSprite(appendBackground(jumpCount >= moa.getRemainingStamina(), getMoaJumpTexture(moa, jumpCount)), xPos, yPos, 9, 11);
+            }
+        }
+    }
+
+    private static ResourceLocation getMoaJumpTexture(Moa moa, double count) {
+        AttributeInstance instance = moa.getAttribute(AetherIIAttributes.MOA_STAMINA);
+        if (instance != null) {
+            if (count < instance.getBaseValue()) {
+                return TEXTURE_DEFAULT_JUMPS;
+            } else {
+                Set<AttributeModifier> modifiers = instance.getModifiers();
+                double currentCount = instance.getBaseValue();
+
+                for (AttributeModifier modifier : modifiers) {
+                    if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE) {
+                        currentCount += (instance.getBaseValue() * modifier.amount());
+                    } else {
+                        currentCount += modifier.amount();
+                    }
+
+                     
+                }
+            }
+        }
+        return TEXTURE_DEFAULT_JUMPS;
+    }
+
+    private static ResourceLocation appendBackground(boolean background, ResourceLocation location) {
+        if (background) {
+            return location.withSuffix("_background");
+        } else return location;
+    }
+
+    private static void renderAetherPortalOverlay(GuiGraphics guiGraphics, Minecraft minecraft, AetherIIPlayerAttachment handler, DeltaTracker partialTicks) {
+        float timeInPortal = Mth.lerp(partialTicks.getGameTimeDeltaPartialTick(false), handler.getOldPortalIntensity(), handler.getPortalIntensity());
+        if (timeInPortal > 0.0F) {
+            if (timeInPortal < 1.0F) {
+                timeInPortal *= timeInPortal;
+                timeInPortal *= timeInPortal;
+                timeInPortal = timeInPortal * 0.8F + 0.2F;
+            }
+
+            int i = ARGB.white(timeInPortal);
+            TextureAtlasSprite textureatlassprite = minecraft.getBlockRenderer().getBlockModel(AetherIIBlocks.AETHER_PORTAL.get().defaultBlockState()).getParticleIcon();
+            ARGB.tint(guiGraphics, i);
+            guiGraphics.blit(0, 0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), textureatlassprite);
+            guiGraphics.setColor(1, 1, 1, 1);
+        }
+    }
+
+    private static void renderEffects(Minecraft minecraft, LocalPlayer player, GuiGraphics guiGraphics) {
+        Collection<EffectBuildupInstance> collection = minecraft.player.getData(AetherIIDataAttachments.EFFECTS_SYSTEM).getActiveBuildups().values();
+        if (!collection.isEmpty()) {
+            Screen $$4 = minecraft.screen;
+            if ($$4 instanceof InventoryScreen inventoryScreen && inventoryScreen.canSeeEffects()) {
+                return;
+            }
+
+            int j1 = 0;
+            int k1 = 0;
+
+            for (EffectBuildupInstance buildup : Ordering.natural().reverse().sortedCopy(collection)) {
+                Holder<MobEffect> effect = buildup.getType();
+                int i = guiGraphics.guiWidth();
+                int j = 27;
+                if (minecraft.isDemo()) {
+                    j += 15;
+                }
+
+                if (effect.value().isBeneficial()) {
+                    ++j1;
+                    i -= 25 * j1;
+                } else {
+                    ++k1;
+                    i -= 25 * k1;
+                    j += 26;
+                }
+
+                guiGraphics.blitSprite(BUILDUP_BACKGROUND_SPRITE, i, j, 24, 24);
+
+                Color color = new Color(effect.value().getColor());
+
+                int buildupScaledValue = Math.min(buildup.getBuildup() / (EffectsSystemAttachment.BUILDUP_CAP / 24), 24);
+
+                guiGraphics.enableScissor(i, j + 24 - buildupScaledValue, i + 24, (j + 24 - buildupScaledValue) + buildupScaledValue);
+                ARGB.tint(guiGraphics, ARGB.opaque(color.getRGB()));
+                guiGraphics.blitSprite(BUILDUP_BACKGROUND_OVERLAY_SPRITE, i, (j + 24 - buildupScaledValue) - (24 - buildupScaledValue), 24, 24);
+                guiGraphics.setColor(1, 1, 1, 1);
+                guiGraphics.disableScissor();
+
+                if (buildup.isBuildupFull()) {
+                    MobEffectInstance instance = player.getEffect(buildup.getType());
+                    if (instance != null) {
+                        int durationValueScaled = Math.min(instance.getDuration() / Math.max(1, (buildup.getInitialInstanceDuration() / 24)), 24);
+                        int textureWidth = 24;
+                        int textureHeight = 24;
+                        int uPosition = 0;
+                        int vPosition = 24 - durationValueScaled;
+                        int x = i;
+                        int y = j + 24 - durationValueScaled;
+                        int uWidth = 24;
+                        int vHeight = durationValueScaled;
+                        guiGraphics.enableScissor(x, y, x + uWidth, y + vHeight);
+                        ARGB.tint(guiGraphics, ARGB.opaque(color.getRGB()));
+                        guiGraphics.blitSprite(BUILDUP_BACKGROUND_BACKING_SPRITE, x - uPosition, y - vPosition, textureWidth, textureHeight);
+                        guiGraphics.setColor(1, 1, 1, 1);
+                        guiGraphics.disableScissor();
+                    }
+
+                    float flashInterval = (Mth.cos((0.5F * player.tickCount) - Mth.PI) / 2.0F) + 0.5F;
+                    ARGB.tint(guiGraphics, ARGB.white(flashInterval));
+                    guiGraphics.blitSprite(BUILDUP_BACKGROUND_OUTLINE_SPRITE, i, j, 24, 24);
+                    guiGraphics.setColor(1, 1, 1, 1);
+                }
+
+                var location = Minecraft.getInstance().getMobEffectTextures().get(effect);
+                int i1 = j;
+                int i_f = i;
+                guiGraphics.blit(i_f + 3, i1 + 3, 0, 18, 18, location);
+            }
+
+        }
+    }
+
+    private static void renderBlockIndicator(Minecraft minecraft, GuiGraphics guiGraphics, LocalPlayer player, DeltaTracker partialTicks) {
+        Options options = minecraft.options;
+        if (minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR) {
+            DamageSystemAttachment attachment = player.getData(AetherIIDataAttachments.DAMAGE_SYSTEM);
+            boolean missingEndurance = attachment.getShieldEndurance() < AetherIIAttributes.getMaxEndurance(player);
+            boolean displayIndicator = player.isBlocking() || missingEndurance;
+            if (displayIndicator) {
+                double f = attachment.getShieldEndurance() / AetherIIAttributes.getMaxEndurance(player);
+                if (options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR) {
+                    if (options.getCameraType().isFirstPerson()) {
+                        if (!minecraft.getDebugOverlay().showDebugScreen() || player.isReducedDebugInfo() || options.reducedDebugInfo().get()) {
+                            guiGraphics.flush();
+
+                            int k = guiGraphics.guiWidth() / 2 - 19;
+                            int j = guiGraphics.guiHeight() / 2 - 5;
+
+                            RenderSystem.enableBlend();
+                            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                                    GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+                            guiGraphics.blitSprite(CROSSHAIR_BLOCK_INDICATOR_BACKGROUND_SPRITE, k, j, 10, 10);
+
+                            if (attachment.getShieldEndurance() == 0) {
+                                int l = Mth.clamp((int) (player.getCooldowns().getCooldownPercent(AetherIIItems.SKYROOT_SHIELD.get(), partialTicks.getGameTimeDeltaPartialTick(false)) * 10.0F), 0, 10);
+                                guiGraphics.blitSprite(CROSSHAIR_BLOCK_INDICATOR_BROKEN_SPRITE, 10, 10, 0, 10 - l, k, j + 10 - l, 10, l);
+                            } else {
+                                int l = Mth.clamp((int) (f * 10.0F), 0, 10);
+                                guiGraphics.blitSprite(CROSSHAIR_BLOCK_INDICATOR_PROGRESS_SPRITE, 10, 10, 0, 10 - l, k, j + 10 - l, 10, l);
+                            }
+                            RenderSystem.defaultBlendFunc();
+                            RenderSystem.disableBlend();
+                        }
+                    }
+                } else if (options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) {
+                    HumanoidArm humanoidarm = player.getMainArm().getOpposite();
+                    boolean flag = player.getOffhandItem().isEmpty();
+                    int j2 = guiGraphics.guiHeight() - 20;
+                    int i = guiGraphics.guiWidth() / 2;
+                    int k2 = i - 91 - 22 - (!flag ? 31 : 3);
+                    if (humanoidarm == HumanoidArm.RIGHT) {
+                        k2 = i + 91 + 1 + (!flag ? 31 : 3);
+                    }
+
+                    guiGraphics.blitSprite(HOTBAR_BLOCK_INDICATOR_BACKGROUND_SPRITE, k2, j2, 18, 18);
+
+                    if (attachment.getShieldEndurance() == 0) {
+                        int l1 = (int) (player.getCooldowns().getCooldownPercent(AetherIIItems.SKYROOT_SHIELD.get(), partialTicks.getGameTimeDeltaPartialTick(false)) * 18.0F);
+                        guiGraphics.blitSprite(HOTBAR_BLOCK_INDICATOR_BROKEN_SPRITE, 18, 18, 0, 18 - l1, k2, j2 + 18 - l1, 18, l1);
+                    } else {
+                        int l1 = (int) (f * 18.0F);
+                        guiGraphics.blitSprite(HOTBAR_BLOCK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - l1, k2, j2 + 18 - l1, 18, l1);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void renderSwetOverlay(GuiGraphics guiGraphics, LocalPlayer player) {
+        SwetLatchAttachment attachment = player.getData(AetherIIDataAttachments.SWET_LATCH);
+        List<Swet> swets = attachment.getLatchedSwets();
+        if (!swets.isEmpty()) {
+            Swet swet = attachment.getLatchedSwets().getFirst();
+            if (swet != null) {
+                ResourceLocation left1Sprite = swet.overlay.left1();
+                ResourceLocation left2Sprite = swet.overlay.left2();
+                ResourceLocation right1Sprite = swet.overlay.right1();
+                ResourceLocation right2Sprite = swet.overlay.right2();
+
+                drawCorner(guiGraphics, left1Sprite, left2Sprite, 0, guiGraphics.guiHeight() - 128);
+                drawCorner(guiGraphics, right1Sprite, right2Sprite, guiGraphics.guiWidth() - 128, guiGraphics.guiHeight() - 128);
+            }
+        }
+    }
+
+    private static void drawCorner(GuiGraphics guiGraphics, ResourceLocation sprite, ResourceLocation sprite2, int x, int y) {
+        final float startRange = 0.1F;
+        final float endRange = 0.7F;
+
+        final float oscilationRange = (endRange - startRange) / 2;
+        final float oscilationOffset = oscilationRange + startRange;
+
+        drawSingle(guiGraphics, sprite, x, y, oscilationOffset + (float) Math.sin(System.currentTimeMillis() / 200.0) * oscilationRange);
+        drawSingle(guiGraphics, sprite2, x, y, oscilationOffset + (float) Math.sin((System.currentTimeMillis() / 200.0) + 60.0) * oscilationRange);
+    }
+
+    private static void drawSingle(GuiGraphics guiGraphics, ResourceLocation sprite, int x, int y, float alpha) {
+        ARGB.tint(guiGraphics, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F));
+        guiGraphics.blitSprite(sprite, x, y, 128, 128);
+        guiGraphics.setColor(1, 1, 1, 1);
+    }
+}

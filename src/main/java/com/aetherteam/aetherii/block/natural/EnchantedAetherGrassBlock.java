@@ -1,0 +1,46 @@
+package com.aetherteam.aetherii.block.natural;
+
+import com.aetherteam.aetherii.block.AetherIIBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LightEngine;
+
+public class EnchantedAetherGrassBlock extends AetherGrassBlock {
+    public EnchantedAetherGrassBlock(Properties properties) {
+        super(properties);
+    }
+
+    /** 沿用覆雪方块的扩散规则 */
+    @Override
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockPos abovePos = pos.above();
+        BlockState aboveState = level.getBlockState(abovePos);
+        if (aboveState.getBlock() instanceof BushBlock) {
+            aboveState.randomTick(level, abovePos, random);
+        }
+        if (!canBeGrass(state, level, pos)) {
+            if (!level.isAreaLoaded(pos, 1)) {
+                return;
+            }
+            level.setBlockAndUpdate(pos, AetherIIBlocks.AETHER_DIRT.get().defaultBlockState());
+        }
+    }
+
+    private static boolean canBeGrass(BlockState state, LevelReader levelReader, BlockPos pos) {
+        BlockPos abovePos = pos.above();
+        BlockState aboveState = levelReader.getBlockState(abovePos);
+        if (aboveState.is(AetherIIBlocks.ARCTIC_SNOW) && aboveState.getValue(SnowLayerBlock.LAYERS) == 1) {
+            return true;
+        } else if (aboveState.getFluidState().getAmount() == 8) {
+            return false;
+        } else {
+            int i = LightEngine.getLightBlockInto(levelReader, state, pos, aboveState, abovePos, Direction.UP, aboveState.getLightBlock(levelReader, abovePos));
+            return i < 15;
+        }
+    }
+}

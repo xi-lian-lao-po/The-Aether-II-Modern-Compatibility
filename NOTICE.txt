@@ -1,0 +1,19 @@
+The Aether II Modern Compatibility (Unofficial)
+The Aether Team 及贡献者
+bconlon, Builderdog, bagu_chan, Blodhgarm, Drullkus, Hugo Payn, Jaryt, Jasper, Katie 'Oz' Payn, Mercedes, Raptor, reetamb, RENREN, sunsette
+
+LGPL-3.0 衍生适配来源
+https://github.com/The-Aether-Team/The-Aether-II/tree/3d8c31b （26.1-develop，3d8c31b）
+https://github.com/The-Aether-Team/Nitrogen （nitrogen_internals 1.3.5）
+https://github.com/The-Aether-Team/Cumulus （cumulus_menus 2.0.15）
+2026-12-26　HP 将上述接口和辅助逻辑适配至 Minecraft 1.21.1、NeoForge 21.1、Java 21，
+调整内部包名、加载隔离、配方、菜单、客户端资源和服务端数据的运行时转换。
+代码协议全文见 COPYING、COPYING.LESSER。保留上游作者署名及本地着色器的第三方声明。
+
+原作及内嵌库的 ARR 资产均由原作者保留所有权利。本附属不分发这些资源。
+玩家须在双端 mods 目录自备官方 aether_ii-26.1.2-alpha.4.2-neoforge.jar，仅供本地只读挂载。
+CurseForge 9517609　https://www.curseforge.com/minecraft/mc-mods/aether-ii/files/9517609
+Modrinth hVPk1MVE　https://modrinth.com/mod/JD2NSu5O/version/hVPk1MVE
+
+Gradle Wrapper 启动脚本经调整，Copyright © 2015-2021 the original authors.
+Licensed under the Apache License, Version 2.0 https://www.apache.org/licenses/LICENSE-2.0

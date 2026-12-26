@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="LGPL-3.0-only"
+
+[[mods]]
+enumExtensions = "META-INF/enumextensions.json"
+modId="${mod_id}"
+version="${mod_version}"
+displayName="The Aether II Modern Compatibility (Unofficial)"
+authors="HP"
+credits="The Aether Team, Nitrogen and Cumulus contributors"
+description="Requires the original aether_ii-26.1.2-alpha.4.2-neoforge.jar in mods on both sides."
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="${neo_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[mixins]]
+config="aether_ii_modern_compat.mixins.json"

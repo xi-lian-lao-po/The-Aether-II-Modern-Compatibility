@@ -1,0 +1,19 @@
+package com.aetherteam.aetherii.integration.jei.interpreter;
+
+import com.aetherteam.aetherii.item.components.AetherIIDataComponents;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.UidContext;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+public class HealingStoneInterpreter implements ISubtypeInterpreter<ItemStack> {
+    @Override
+    public @Nullable Object getSubtypeData(ItemStack stack, UidContext context) {
+        return stack.getOrDefault(AetherIIDataComponents.HEALING_STONE_CHARGES, 0);
+    }
+
+    @Override
+    public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+        return String.valueOf(getSubtypeData(stack, context));
+    }
+}

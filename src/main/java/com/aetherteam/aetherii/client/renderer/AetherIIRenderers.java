@@ -1,0 +1,348 @@
+package com.aetherteam.aetherii.client.renderer;
+
+import com.aetherteam.aetherii.block.AetherIIBlocks;
+import com.aetherteam.aetherii.blockentity.AetherIIBlockEntityTypes;
+import com.aetherteam.aetherii.client.renderer.accessory.AccessoryLayer;
+import com.aetherteam.aetherii.client.renderer.accessory.GlovesLayer;
+import com.aetherteam.aetherii.client.renderer.accessory.model.GlovesModel;
+import com.aetherteam.aetherii.client.renderer.block.model.blockstate.*;
+import com.aetherteam.aetherii.client.renderer.block.model.builder.TrunkModelBuilder;
+import com.aetherteam.aetherii.client.renderer.block.model.builder.TrunkResources;
+import com.aetherteam.aetherii.client.renderer.blockentity.*;
+import com.aetherteam.aetherii.client.renderer.blockentity.model.*;
+import com.aetherteam.aetherii.client.renderer.entity.*;
+import com.aetherteam.aetherii.client.renderer.entity.layers.ProjectilesStuckLayer;
+import com.aetherteam.aetherii.client.renderer.entity.layers.SwetLatchLayer;
+import com.aetherteam.aetherii.client.renderer.entity.model.*;
+import com.aetherteam.aetherii.client.renderer.entity.model.burrukai.ArcticBurrukaiModel;
+import com.aetherteam.aetherii.client.renderer.entity.model.burrukai.BurrukaiBabyModel;
+import com.aetherteam.aetherii.client.renderer.entity.model.burrukai.BurrukaiModel;
+import com.aetherteam.aetherii.client.renderer.entity.model.kirrid.*;
+import com.aetherteam.aetherii.client.renderer.entity.model.taegore.TaegoreBabyModel;
+import com.aetherteam.aetherii.client.renderer.entity.model.taegore.TaegoreModel;
+import com.aetherteam.aetherii.client.renderer.item.properties.AetherIIItemModelProperties;
+import com.aetherteam.aetherii.client.renderer.level.DungeonBlockOverlayRenderer;
+import com.aetherteam.aetherii.entity.AetherIIEntityTypes;
+import java.util.List;
+import java.util.function.UnaryOperator;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.block.BlockModelShaper;
+import net.minecraft.client.renderer.blockentity.CampfireRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+
+public class AetherIIRenderers {
+    public static void registerAddLayer(EntityRenderersEvent.AddLayers event) {
+        registerRenderStateModifier(event);
+    }
+
+    public static void registerRenderStateModifier(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            if (event.getSkin(skin) instanceof PlayerRenderer renderer) {
+                renderer.addLayer(new SwetLatchLayer<>(renderer));
+                renderer.addLayer(new GlovesLayer<>(renderer));
+                renderer.addLayer(new AccessoryLayer<>(renderer));
+                renderer.addLayer(new ProjectilesStuckLayer<>(renderer, event.getContext()));
+            }
+        }
+    }
+
+    public static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.SKYROOT_CHEST.get(), SkyrootChestRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.SKYROOT_BED.get(), SkyrootBedRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.MOA_EGG.get(), MoaEggRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.ALTAR.get(), AltarRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.ARKENIUM_FORGE.get(), ArkeniumForgeRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.ALKAHEST_PURIFIER.get(), AlkahestPurifierRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.AMBROSIUM_CAMPFIRE.get(), CampfireRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.VASE.get(), VaseRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.SENTRY_CRATE.get(), SentryCrateRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.SENTRY_SPAWNER.get(), SentrySpawnerRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.ABANDONED_BAG.get(), AbandonedBagRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.FUNGAL_CACHE.get(), FungalCacheRenderer::new);
+        event.registerBlockEntityRenderer(AetherIIBlockEntityTypes.SAGE_CHEST.get(), SageChestRenderer::new);
+
+    }
+
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        registerBlockEntityRenderers(event);
+        event.registerEntityRenderer(AetherIIEntityTypes.AERBUNNY.get(), AerbunnyRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.PHYG.get(), PhygRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.FLYING_COW.get(), FlyingCowRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SHEEPUFF.get(), SheepuffRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.AERWHALE.get(), AerwhaleRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.HIGHFIELDS_TAEGORE.get(), (context) -> new TaegoreRenderer(context, BiomeVariantPresets.HIGHFIELDS_TAEGORE));
+        event.registerEntityRenderer(AetherIIEntityTypes.MAGNETIC_TAEGORE.get(), (context) -> new TaegoreRenderer(context, BiomeVariantPresets.MAGNETIC_TAEGORE));
+        event.registerEntityRenderer(AetherIIEntityTypes.ARCTIC_TAEGORE.get(), (context) -> new TaegoreRenderer(context, BiomeVariantPresets.ARCTIC_TAEGORE));
+        event.registerEntityRenderer(AetherIIEntityTypes.HIGHFIELDS_BURRUKAI.get(), (context) -> new BurrukaiRenderer(context, BiomeVariantPresets.HIGHFIELDS_BURRUKAI));
+        event.registerEntityRenderer(AetherIIEntityTypes.MAGNETIC_BURRUKAI.get(), (context) -> new BurrukaiRenderer(context, BiomeVariantPresets.MAGNETIC_BURRUKAI));
+        event.registerEntityRenderer(AetherIIEntityTypes.ARCTIC_BURRUKAI.get(), (context) -> new BurrukaiRenderer(context, BiomeVariantPresets.ARCTIC_BURRUKAI));
+        event.registerEntityRenderer(AetherIIEntityTypes.HIGHFIELDS_KIRRID.get(), (context) -> new KirridRenderer(context, BiomeVariantPresets.HIGHFIELDS_KIRRID));
+        event.registerEntityRenderer(AetherIIEntityTypes.MAGNETIC_KIRRID.get(), (context) -> new KirridRenderer(context, BiomeVariantPresets.MAGNETIC_KIRRID));
+        event.registerEntityRenderer(AetherIIEntityTypes.ARCTIC_KIRRID.get(), (context) -> new KirridRenderer(context, BiomeVariantPresets.ARCTIC_KIRRID));
+        event.registerEntityRenderer(AetherIIEntityTypes.MOA.get(), MoaRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.PRISMALLARD.get(), PrismallardRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SKYROOT_LIZARD.get(), SkyrootLizardRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.CARRION_SPROUT.get(), CarrionSproutRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.GLITTERWING.get(), GlitterwingRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SHROUDWING.get(), ShroudwingRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.AECHOR_PLANT.get(), AechorPlantRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.ZEPHYR.get(), ZephyrRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.TEMPEST.get(), TempestRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.COCKATRICE.get(), CockatriceRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.BLUE_SWET.get(), BlueSwetRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.GOLDEN_SWET.get(), GoldenSwetRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SKEPHID.get(), SkephidRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.ARKENIUM_TALUTON.get(), ArkeniumTalutonRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.GRAVITITE_TALUTON.get(), GravititeTalutonRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.MIMIC.get(), MimicRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.DETONATION_SENTRY.get(), DetonationSentryRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SENTRY_GOLEM.get(), SentryGolemRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SLIDER.get(), SliderRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.BLADESHROOM_HUNTER.get(), BladeshroomHunterRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.EDWARD.get(), EdwardRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.HOLYSTONE_ROCK.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.ARCTIC_SNOWBALL.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SKYROOT_PINECONE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.PRISMALLARD_EGG.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.LASSO_LOOP.get(), LassoLoopRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SCATTERGLASS_BOLT.get(), ScatterglassBoltRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.AMBER_DART.get(), AmberDartRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.TOXIC_DART.get(), ToxicDartRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.VENOMOUS_DART.get(), VenomousDartRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.ZEPHYR_WEBBING_BALL.get(), ZephyrWebbingBallRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.TEMPEST_THUNDERBALL.get(), TempestThunderballRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.SKEPHID_WEBBING_BALL.get(), SkephidWebbingBallRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.GRAVITITE_DEBRIS_SHOT.get(), GravititeDebrisShotRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.DEMOLITION_PROJECTILE.get(), DemolitionProjectileRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.SITTABLE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(AetherIIEntityTypes.HOVERING_BLOCK.get(), HoveringBlockRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.CLOUD_SKIFF.get(), CloudSkiffRenderer::new);
+
+        event.registerEntityRenderer(AetherIIEntityTypes.ELECTRIC_FIELD.get(), NoopRenderer::new);
+    }
+
+    public static void registerLayerDefinition(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        registerLayerDefinitions(event);
+    }
+
+    public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(AetherIIModelLayers.SKYROOT_BED_FOOT, SkyrootBedRenderer::createFootLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SKYROOT_BED_HEAD, SkyrootBedRenderer::createHeadLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MOA_EGG, MoaEggModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ALKAHEST_PURIFIER, AlkahestPurifierModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.VASE, VaseModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SENTRY_SPAWNER, SentrySpawnerModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SENTRY_SPAWNER_PISTON, SentrySpawnerPistonModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SENTRY_CRATE, SentryCrateModel::createSingleBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.DOUBLE_SENTRY_CRATE_RIGHT, SentryCrateModel::createDoubleBodyRightLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.DOUBLE_SENTRY_CRATE_LEFT, SentryCrateModel::createDoubleBodyLeftLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ABANDONED_BAG, AbandonedBagModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.FUNGAL_CACHE, FungalCacheModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SAGE_CHEST, SageChestModel::createSingleBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.DOUBLE_SAGE_CHEST_RIGHT, SageChestModel::createDoubleBodyRightLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.DOUBLE_SAGE_CHEST_LEFT, SageChestModel::createDoubleBodyLeftLayer);
+
+        event.registerLayerDefinition(AetherIIModelLayers.AERBUNNY, AerbunnyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.AERBUNNY_COLLAR, AerbunnyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.PHYG, PhygModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.FLYING_COW, FlyingCowModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SHEEPUFF, SheepuffModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.AERWHALE, AerwhaleModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.HIGHFIELDS_TAEGORE, TaegoreModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.HIGHFIELDS_TAEGORE_BABY, TaegoreBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MAGNETIC_TAEGORE, TaegoreModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MAGNETIC_TAEGORE_BABY, TaegoreBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARCTIC_TAEGORE, TaegoreModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARCTIC_TAEGORE_BABY, TaegoreBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.HIGHFIELDS_BURRUKAI, BurrukaiModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.HIGHFIELDS_BURRUKAI_BABY, BurrukaiBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MAGNETIC_BURRUKAI, BurrukaiModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MAGNETIC_BURRUKAI_BABY, BurrukaiBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARCTIC_BURRUKAI, ArcticBurrukaiModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARCTIC_BURRUKAI_BABY, BurrukaiBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.HIGHFIELDS_KIRRID, HighfieldsKirridModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.HIGHFIELDS_KIRRID_BABY, HighfieldsKirridBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MAGNETIC_KIRRID, MagneticKirridModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MAGNETIC_KIRRID_BABY, MagneticKirridBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARCTIC_KIRRID, ArcticKirridModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARCTIC_KIRRID_BABY, ArcticKirridBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MOA, MoaModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MOA_BABY, MoaBabyModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MOA_SADDLE, MoaSaddleModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MOA_SADDLEBAG, MoaSaddlebagModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MOA_LARGE_SADDLEBAG, MoaLargeSaddlebagModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.PRISMALLARD, PrismallardModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SKYROOT_LIZARD, SkyrootLizardModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.GLITTERWING, GlitterwingModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SHROUDWING, ShroudwingModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.CARRION_SPROUT, CarrionSproutModel::createBodyLayer);
+
+        event.registerLayerDefinition(AetherIIModelLayers.AECHOR_PLANT, AechorPlantModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ZEPHYR, ZephyrModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.TEMPEST, TempestModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.COCKATRICE, CockatriceModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.BLUE_SWET, SwetModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.GOLDEN_SWET, SwetModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SKEPHID, SkephidModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.ARKENIUM_TALUTON, ArkeniumTalutonModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.GRAVITITE_TALUTON, GravititeTalutonModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.DETONATION_SENTRY, DetonationSentryModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.MIMIC, MimicModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SENTRY_GOLEM, SentryGolemModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.SLIDER, SliderModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.BLADESHROOM_HUNTER, BladeshroomHunterModel::createBodyLayer);
+
+        event.registerLayerDefinition(AetherIIModelLayers.GRAVITITE_DEBRIS_SHOT, GravititeDebrisShotModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.DEMOLITION_PROJECTILE, DemolitionProjectileModel::createBodyLayer);
+        event.registerLayerDefinition(AetherIIModelLayers.EDWARD, EdwardModel::createBodyLayer);
+
+        event.registerLayerDefinition(AetherIIModelLayers.CLOUD_SKIFF, CloudSkiffModel::createLayer);
+
+        event.registerLayerDefinition(AetherIIModelLayers.GLOVES, () -> GlovesModel.createLayer(new CubeDeformation(0.6F), false));
+        event.registerLayerDefinition(AetherIIModelLayers.GLOVES_SLIM, () -> GlovesModel.createLayer(new CubeDeformation(0.6F), true));
+        event.registerLayerDefinition(AetherIIModelLayers.GLOVES_FIRST_PERSON, () -> GlovesModel.createLayer(new CubeDeformation(0.25F), false));
+        event.registerLayerDefinition(AetherIIModelLayers.GLOVES_SLIM_FIRST_PERSON, () -> GlovesModel.createLayer(new CubeDeformation(0.25F), true));
+
+        event.registerLayerDefinition(AetherIIModelLayers.ACCESSORY, () -> LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(0.5F), 0.0F), 64, 32));
+    }
+
+    // 客户端也可直接绑定物品属性类的两个监听入口。
+    public static void registerItemModels(ModelEvent.RegisterAdditional event) {
+        AetherIIItemModelProperties.additional(event);
+    }
+
+    public static void registerSpecialModelRenderers(ModelEvent.ModifyBakingResult event) {
+        AetherIIItemModelProperties.bake(event);
+    }
+
+    public static void registerBlockStateModels(ModelEvent.RegisterGeometryLoaders event) {
+        IGeometryLoader<TrunkModel.Unbaked> loader = (json, context) -> new TrunkModelBuilder(
+                ResourceLocation.parse(json.get("corner").getAsString()),
+                ResourceLocation.parse(json.get("corner_tall").getAsString())).toUnbaked();
+        event.register(TrunkModel.Unbaked.ID, loader);
+    }
+
+    @EventBusSubscriber(modid = "aether_ii_modern_compat", value = net.neoforged.api.distmarker.Dist.CLIENT)
+    public static final class GeometryRegistration {
+        @SubscribeEvent
+        public static void loaders(ModelEvent.RegisterGeometryLoaders event) {
+            registerBlockStateModels(event);
+        }
+
+        @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
+        public static void resources(AddPackFindersEvent event) {
+            TrunkResources.install(event);
+        }
+    }
+
+    public static void registerBakedModels(ModelEvent.ModifyBakingResult event) {
+        List<DeferredBlock<? extends Block>> overlaidLeafBlocks = List.of(
+                AetherIIBlocks.SKYROOT_LEAVES,
+                AetherIIBlocks.SKYPLANE_LEAVES,
+                AetherIIBlocks.SKYBIRCH_LEAVES,
+                AetherIIBlocks.SKYPINE_LEAVES,
+                AetherIIBlocks.WISPROOT_LEAVES,
+                AetherIIBlocks.WISPTOP_LEAVES,
+                AetherIIBlocks.GREATROOT_LEAVES,
+                AetherIIBlocks.GREATOAK_LEAVES,
+                AetherIIBlocks.GREATBOA_LEAVES,
+                AetherIIBlocks.AMBEROOT_LEAVES,
+                AetherIIBlocks.IRRADIATED_SKYROOT_LEAVES,
+                AetherIIBlocks.IRRADIATED_SKYPLANE_LEAVES,
+                AetherIIBlocks.IRRADIATED_SKYBIRCH_LEAVES,
+                AetherIIBlocks.IRRADIATED_SKYPINE_LEAVES,
+                AetherIIBlocks.IRRADIATED_WISPROOT_LEAVES,
+                AetherIIBlocks.IRRADIATED_WISPTOP_LEAVES,
+                AetherIIBlocks.IRRADIATED_GREATROOT_LEAVES,
+                AetherIIBlocks.IRRADIATED_GREATOAK_LEAVES,
+                AetherIIBlocks.IRRADIATED_GREATBOA_LEAVES);
+        List<DeferredBlock<? extends Block>> aoBlocks = List.of(
+                AetherIIBlocks.AMBROSIUM_ORE,
+                AetherIIBlocks.UNDERSHALE_AMBROSIUM_ORE,
+                AetherIIBlocks.SENTRY_BRICKS,
+                AetherIIBlocks.SENTRY_BRICK_STAIRS,
+                AetherIIBlocks.SENTRY_BRICK_SLAB,
+                AetherIIBlocks.SENTRY_BRICK_WALL,
+                AetherIIBlocks.SENTRY_LIGHTSTONE,
+                AetherIIBlocks.SENTRY_FLAGSTONES,
+                AetherIIBlocks.SENTRY_TILE,
+                AetherIIBlocks.SENTRY_BASE_BRICKS,
+                AetherIIBlocks.SENTRY_CAPSTONE_BRICKS,
+                AetherIIBlocks.SENTRY_BASE_PILLAR,
+                AetherIIBlocks.SENTRY_CAPSTONE_PILLAR,
+                AetherIIBlocks.SENTRY_PILLAR,
+                AetherIIBlocks.BLOOMING_ARILUM,
+                AetherIIBlocks.BLOOMING_ARILUM_PLANT,
+                AetherIIBlocks.SPOTTED_MAGNETIC_SHROOM_BLOCK,
+                AetherIIBlocks.LUCENT_GUARDIAN_ROOTS,
+                AetherIIBlocks.GUARDIAN_LAMP);
+        List<DeferredBlock<? extends Block>> breakingFixBlocks = List.of(
+                AetherIIBlocks.AETHER_GRASS_BLOCK);
+        List<DeferredBlock<? extends Block>> copyBlocks = List.of(
+                AetherIIBlocks.LOCKED_BLOCK,
+                AetherIIBlocks.BOSS_DOORWAY_BLOCK,
+                AetherIIBlocks.TREASURE_DOORWAY_BLOCK);
+
+        wrap(event, overlaidLeafBlocks, OverlaidLeavesModel::new);
+        wrap(event, aoBlocks, AmbientOcclusionLightModel::new);
+        wrap(event, breakingFixBlocks, BreakingFixModel::new);
+        wrap(event, List.of(AetherIIBlocks.MURAL), MuralModel::new);
+        wrap(event, copyBlocks, CopyBlockModel::new);
+    }
+
+    private static void wrap(ModelEvent.ModifyBakingResult event, List<DeferredBlock<? extends Block>> blocks,
+                             UnaryOperator<BakedModel> factory) {
+        var wrappers = new java.util.IdentityHashMap<BakedModel, BakedModel>();
+        for (var block : blocks) {
+            for (BlockState state : block.get().getStateDefinition().getPossibleStates()) {
+                event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                        (key, model) -> wrappers.computeIfAbsent(model, factory));
+            }
+        }
+    }
+
+    public static void submitCustomGeometryRendering(RenderLevelStageEvent event) {
+        DungeonBlockOverlayRenderer.render(event);
+    }
+
+    public static boolean isFastBlock(BlockState state) {
+        List<Block> fastBlocks = List.of(
+                AetherIIBlocks.SKYROOT_LEAF_PILE.get(),
+                AetherIIBlocks.SKYPLANE_LEAF_PILE.get(),
+                AetherIIBlocks.SKYBIRCH_LEAF_PILE.get(),
+                AetherIIBlocks.SKYPINE_LEAF_PILE.get(),
+                AetherIIBlocks.WISPROOT_LEAF_PILE.get(),
+                AetherIIBlocks.WISPTOP_LEAF_PILE.get(),
+                AetherIIBlocks.GREATROOT_LEAF_PILE.get(),
+                AetherIIBlocks.GREATOAK_LEAF_PILE.get(),
+                AetherIIBlocks.GREATBOA_LEAF_PILE.get(),
+                AetherIIBlocks.AMBEROOT_LEAF_PILE.get(),
+                AetherIIBlocks.AETHER_BUSH.get(),
+                AetherIIBlocks.BLUEBERRY_BUSH.get(),
+                AetherIIBlocks.POTTED_AETHER_BUSH.get(),
+                AetherIIBlocks.POTTED_BLUEBERRY_BUSH.get(),
+                AetherIIBlocks.TANGLED_BRANCHES.get(),
+                AetherIIBlocks.UNDERGROWTH_LEAVES.get());
+        return fastBlocks.contains(state.getBlock());
+    }
+}
