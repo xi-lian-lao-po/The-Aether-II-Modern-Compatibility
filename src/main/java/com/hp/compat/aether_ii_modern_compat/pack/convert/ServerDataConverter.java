@@ -18,10 +18,10 @@ public final class ServerDataConverter {
     public StructureNbtConverter structures() { return structures; }
 
     public ServerDataConverter(AetherIIArchivePack pack) {
-        for (String path : pack.archive().entries().keySet()) {
+        for (String path : pack.sourcePaths()) {
             if (path.endsWith(".nbt")) {
                 pack.generate(path, () -> {
-                    try (var stream = pack.archive().stream(path)) { return structures.convert(stream); }
+                    try (var stream = pack.openSource(path)) { return structures.convert(stream); }
                 });
             } else if (path.endsWith(".json")) {
                 pack.generate(path, () -> convert(path, pack.json(path)).toString().getBytes(UTF_8));

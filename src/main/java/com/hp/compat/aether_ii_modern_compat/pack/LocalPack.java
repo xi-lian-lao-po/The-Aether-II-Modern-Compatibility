@@ -13,7 +13,6 @@ import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 public final class LocalPack extends AbstractPackResources {
@@ -26,7 +25,7 @@ public final class LocalPack extends AbstractPackResources {
         try {
             boolean hideEmptyDungeonTab = type == PackType.SERVER_DATA && AetherIIConfig.COMMON_SPEC.isLoaded()
                     && !AetherIIConfig.COMMON.experimental_dungeon_content.get();
-            contents = new AetherIIArchivePack(FMLPaths.MODSDIR.get(), type == PackType.CLIENT_RESOURCES, hideEmptyDungeonTab);
+            contents = new AetherIIArchivePack(type == PackType.CLIENT_RESOURCES, hideEmptyDungeonTab);
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot mount Aether II resources", e);
         }

@@ -29,7 +29,7 @@ public final class ClientAssetConverter {
     public Map<String, JsonObject> equipment() { return Collections.unmodifiableMap(equipment); }
 
     public ClientAssetConverter(AetherIIArchivePack pack) throws IOException {
-        var paths = pack.archive().entries().keySet();
+        var paths = pack.sourcePaths();
         for (String path : paths) if (path.startsWith(ITEMS)) {
             String file = path.substring(ITEMS.length());
             if (paths.contains(MODELS + file)) relocated.add(file.substring(0, file.length() - 5));
@@ -45,7 +45,7 @@ public final class ClientAssetConverter {
             } else if (path.equals(ROOT + "textures/block/amberoot_door_end.png")) {
                 // 门端面的纹理坐标只使用前六行，按其他四种门的布局补齐透明区域。
                 pack.generate(path, () -> {
-                    try (var in = pack.archive().stream(path)) {
+                    try (var in = pack.openSource(path)) {
                         var end = ImageIO.read(new MemoryCacheImageInputStream(in));
                         var tile = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
                         tile.setRGB(0, 0, 16, 6, end.getRGB(0, 0, 16, 6, null, 0, 16), 0, 16);
@@ -136,7 +136,7 @@ public final class ClientAssetConverter {
 
     private static byte[] cleanEmission(AetherIIArchivePack pack, String path) throws IOException {
         byte[] original;
-        try (var in = pack.archive().stream(path)) {
+        try (var in = pack.openSource(path)) {
             original = in.readAllBytes();
         }
         var image = ImageIO.read(new MemoryCacheImageInputStream(new ByteArrayInputStream(original)));

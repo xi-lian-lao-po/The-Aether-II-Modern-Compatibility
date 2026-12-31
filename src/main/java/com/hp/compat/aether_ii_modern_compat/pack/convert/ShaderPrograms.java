@@ -89,7 +89,7 @@ final class ShaderPrograms {
     private static final Pattern THRESHOLD = Pattern.compile("if \\(index == (\\d+)\\) limit = ([0-9.]+);");
 
     private static String fragment(AetherIIArchivePack pack, String path) throws IOException {
-        try (var input = pack.archive().stream(path)) {
+        try (var input = pack.openSource(path)) {
             return new String(input.readAllBytes(), UTF_8);
         }
     }
