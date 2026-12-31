@@ -20,11 +20,11 @@ public final class ServerDataConverter {
 
     public ServerDataConverter(AetherIIArchivePack pack) {
         Map<String,List<String>> mirrors = new LinkedHashMap<>();
-        for (String path : pack.archive().entries().keySet()) {
+        for (String path : pack.sourcePaths()) {
             String name = target(path);
             if (path.endsWith(".nbt")) {
                 pack.generate(name, () -> {
-                    try (var stream = pack.archive().stream(path)) { return structures.convert(stream); }
+                    try (var stream = pack.openSource(path)) { return structures.convert(stream); }
                 });
             } else if (path.endsWith(".json")) {
                 pack.generate(name, () -> bytes(convert(path,pack.json(path))));

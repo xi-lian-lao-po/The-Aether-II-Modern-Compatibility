@@ -24,3 +24,10 @@ versionRange="[1.20.1,)"
 ordering="NONE"
 side="BOTH"
 
+[[dependencies.aether_ii_modern_compat]]
+modId="hpslib"
+mandatory=true
+versionRange="[1.13.0,)"
+ordering="AFTER"
+side="BOTH"
+

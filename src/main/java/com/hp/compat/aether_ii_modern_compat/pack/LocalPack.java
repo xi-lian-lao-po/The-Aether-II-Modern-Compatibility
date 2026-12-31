@@ -11,7 +11,6 @@ import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
-import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.event.AddPackFindersEvent;
 
 public final class LocalPack extends AbstractPackResources {
@@ -29,7 +28,7 @@ public final class LocalPack extends AbstractPackResources {
         this.type = type;
         try {
             boolean hideEmptyDungeonTab = type == PackType.SERVER_DATA && hideTab.getAsBoolean();
-            contents = new AetherIIArchivePack(FMLPaths.MODSDIR.get(), type == PackType.CLIENT_RESOURCES, hideEmptyDungeonTab);
+            contents = new AetherIIArchivePack(type == PackType.CLIENT_RESOURCES, hideEmptyDungeonTab);
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot mount Aether II resources", e);
         }
